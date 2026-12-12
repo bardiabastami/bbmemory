@@ -50,7 +50,7 @@ function touchesDir(c) {
       const low = comp.toLowerCase();
       if (low.includes('bbmemory') && !/^bbmemory(\.js|@\S*)?$/.test(low)) return true; // e.g. *.bbmemory*, x.bbmemory
       if (!comp.startsWith('.')) continue;
-      if (fold(comp) === fold(DIR)) return true;
+      if (comp.toLowerCase() === DIR) return true;
       if (/[*?[]/.test(comp)) {
         try { if (globToRegex(comp.replace(/\[[^\]]*\]/g, '?'), 'i').test(DIR)) return true; } catch {}
       }
@@ -68,7 +68,7 @@ export function tamperCheck(root, tool, input = {}) {
     const p = toolPath(input);
     if (p) {
       for (const rel of relForms(root, p).concat([String(p).split(path.sep).join('/')])) {
-        if (fold(rel).split('/').includes(fold(DIR))) return 'Agents cannot write inside any .bbmemory/ folder. Use `bbmemory add` to add a rule; only a human can remove one.';
+        if (rel.toLowerCase().split('/').includes(DIR)) return 'Agents cannot write inside any .bbmemory/ folder. Use `bbmemory add` to add a rule; only a human can remove one.';
         if (/(^|\/)\.claude\/plugins\//i.test(rel)) return 'Agents cannot change installed Claude Code plugins while BBmemory is on. Ask the human.';
         if (SETTINGS_RE.test(rel)) return 'Agents cannot edit .claude/settings files while BBmemory is on (they control the hooks). Ask the human to make this change.';
       }
