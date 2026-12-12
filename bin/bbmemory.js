@@ -2,6 +2,7 @@
 // BBmemory - every correction becomes a check your AI agent can't forget.
 // by Bardia Bastami - https://bardiabastami.com
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DIR, findRoot } from '../src/paths.js';
@@ -60,6 +61,17 @@ function readClaudeSettings(root) {
   if (!fs.existsSync(p)) return {};
   try { return JSON.parse(fs.readFileSync(p, 'utf8')); }
   catch { die(`.claude/settings.json is not plain JSON (comments or a typo?). Fix it, then run init again. Nothing was changed.`); }
+}
+
+// True if the BBmemory Claude Code plugin is switched on for this user or project (its hooks then run already).
+function pluginEnabled(root, projectSettings) {
+  const sources = [projectSettings || {}];
+  for (const f of [path.join(os.homedir(), '.claude', 'settings.json'), path.join(root, '.claude', 'settings.local.json')]) {
+    try { sources.push(JSON.parse(fs.readFileSync(f, 'utf8'))); } catch {}
+  }
+  let on = false;
+  for (const s of sources) for (const [k, v] of Object.entries(s.enabledPlugins || {})) if (/^bbmemory@/.test(k)) on = v === true;
+  return on;
 }
 
 function installClaudeHooks(root, s) {
@@ -123,8 +135,12 @@ switch (cmd) {
     if (addInstructions(root, 'AGENTS.md')) files.push('AGENTS.md');
     if (flag('claude')) {
       if (fs.existsSync(path.join(root, 'CLAUDE.md')) && addInstructions(root, 'CLAUDE.md')) files.push('CLAUDE.md');
-      installClaudeHooks(root, settings);
-      files.push('.claude/settings.json (hooks)');
+      if (pluginEnabled(root, settings)) {
+        files.push('(hooks come from the BBmemory plugin, so .claude/settings.json was left alone)');
+      } else {
+        installClaudeHooks(root, settings);
+        files.push('.claude/settings.json (hooks)');
+      }
       if (IN_NPX_CACHE && !opt('hook-cmd')) process.stderr.write('Warning: BBmemory is running from the npx cache, which can be cleared. Install it in the project (npm i -D bbmemory) and run init again so the hooks keep working.\n');
     }
     console.log(`${SIGNATURE}\nReady: ${path.join(root, DIR)}\nUpdated: ${files.join(', ') || 'nothing else'}\nNext: \`bbmemory import\` to turn your existing instructions into rules.`);
@@ -200,7 +216,7 @@ switch (cmd) {
     try {
       if (args[0] === 'pre') {
         sessionStart(root, payload.session_id || 'default');
-        const res = checkAction(root, payload.tool_name, payload.tool_input || {});
+        const res = checkAction(root, payload.tool_name, payload.tool_input || {}, { eventId: payload.tool_use_id });
         if (!res.allowed) { process.stderr.write(formatViolations(res.violations) + '\n'); process.exit(2); }
         process.exit(0);
       }

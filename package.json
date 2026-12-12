@@ -4,11 +4,13 @@
   "description": "Every correction becomes a check your AI agent can't forget. Local-only, no network, no dependencies.",
   "type": "module",
   "bin": { "bbmemory": "bin/bbmemory.js" },
-  "files": ["bin", "src", "skill", "README.md", "SECURITY.md"],
+  "files": ["bin", "src", "skills", "hooks", ".claude-plugin", "README.md", "SECURITY.md", "LICENSE"],
   "scripts": { "test": "node --test test/*.test.js" },
   "engines": { "node": ">=18" },
-  "keywords": ["ai-agents", "claude-code", "hooks", "agent-memory", "guardrails"],
+  "keywords": ["ai-agents", "claude-code", "claude-code-plugin", "hooks", "agent-memory", "guardrails", "agents-md", "coding-agents"],
   "author": "Bardia Bastami (https://bardiabastami.com)",
-  "license": "Apache-2.0",
-  "private": true
+  "homepage": "https://github.com/bardiabastami/bbmemory#readme",
+  "repository": { "type": "git", "url": "git+https://github.com/bardiabastami/bbmemory.git" },
+  "bugs": { "url": "https://github.com/bardiabastami/bbmemory/issues" },
+  "license": "Apache-2.0"
 }

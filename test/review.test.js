@@ -165,3 +165,37 @@ test('#16 --param with commas only splits list params', () => {
   assert.equal(run(p, ['add', 'ab', '--primitive', 'deny_command', '--param', 'pattern=a,b', '--message', 'm']).code, 0);
   assert.equal(bash(p, 'echo a,b'), 2);
 });
+
+test('plugin: hooks do nothing in a project without a rulebook', () => {
+  const dir = fs.realpathSync(fs.mkdtempSync('/tmp/bbm-none-'));
+  const r = hook(dir, 'pre', { tool_name: 'Bash', tool_input: { command: 'git push' } });
+  assert.equal(r.code, 0); assert.equal(r.err, '');
+  assert.equal(hook(dir, 'stop', {}).code, 0);
+  assert.ok(!fs.existsSync(`${dir}/.bbmemory`), 'nothing is created');
+});
+
+test('plugin: the same tool call logged twice (plugin + settings hooks) counts once', () => {
+  const p = project();
+  run(p, ['add', '--json', JSON.stringify({ id: 'lim', primitive: 'limit_count', params: { pattern: 'deploy', max: 2, window_hours: 24 }, message: 'm' })]);
+  const once = id => hook(p, 'pre', { tool_name: 'Bash', tool_input: { command: 'deploy' }, tool_use_id: id }).code;
+  assert.equal(once('a'), 0); assert.equal(once('a'), 0); assert.equal(once('b'), 0);
+  assert.equal(once('c'), 2, 'third real deploy is blocked, the duplicate did not count');
+});
+
+test('plugin: agents cannot disable or tamper with installed plugins', () => {
+  const p = project();
+  for (const c of ['claude plugin disable bbmemory@bbmemory', 'claude plugins uninstall bbmemory', 'claude plugin marketplace remove bbmemory', 'rm -rf ~/.claude/plugins/cache/bbmemory']) {
+    assert.equal(bash(p, c), 2, c);
+  }
+  assert.equal(hook(p, 'pre', { tool_name: 'Write', tool_input: { file_path: `${process.env.HOME}/.claude/plugins/cache/bbmemory/hooks/hooks.json`, content: '{}' } }).code, 2);
+  assert.equal(hook(p, 'pre', { tool_name: 'Edit', tool_input: { file_path: `${process.env.HOME}/.claude/settings.json`, old_string: 'true', new_string: 'false' } }).code, 2);
+  assert.equal(bash(p, 'claude plugin list'), 0);
+});
+
+test('plugin: init --claude leaves settings alone when the plugin is on', () => {
+  const p = project();
+  write(p, '.claude/settings.json', JSON.stringify({ enabledPlugins: { 'bbmemory@bbmemory': true } }));
+  const r = run(p, ['init', '--claude']);
+  assert.equal(r.code, 0); assert.match(r.out, /BBmemory plugin/);
+  assert.equal(JSON.parse(fs.readFileSync(`${p}/.claude/settings.json`, 'utf8')).hooks, undefined);
+});

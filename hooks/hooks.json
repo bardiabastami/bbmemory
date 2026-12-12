@@ -1,0 +1,12 @@
+{
+  "description": "BBmemory: checks actions before they run and work before \"done\". Does nothing in projects without a .bbmemory/ folder.",
+  "hooks": {
+    "PreToolUse": [
+      { "matcher": "Bash|Write|Edit|MultiEdit|NotebookEdit|Read|Grep|Glob",
+        "hooks": [{ "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/bin/bbmemory.js\" hook pre --plugin" }] }
+    ],
+    "Stop": [
+      { "hooks": [{ "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/bin/bbmemory.js\" hook stop --plugin" }] }
+    ]
+  }
+}

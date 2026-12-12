@@ -1,0 +1,3 @@
+#!/bin/sh
+# Lets agents type `bbmemory` when BBmemory is installed as a Claude Code plugin.
+exec node "$(dirname "$0")/bbmemory.js" "$@"

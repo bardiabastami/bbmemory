@@ -1,0 +1,23 @@
+{
+  "name": "bbmemory",
+  "description": "Every correction becomes a check your agent can't forget. Rules block risky actions before they run and check your code before every commit and before \"done\". Local-only, no network.",
+  "version": "0.1.0",
+  "author": {
+    "name": "Bardia Bastami",
+    "url": "https://bardiabastami.com"
+  },
+  "homepage": "https://github.com/bardiabastami/bbmemory",
+  "repository": "https://github.com/bardiabastami/bbmemory",
+  "license": "Apache-2.0",
+  "keywords": [
+    "memory",
+    "guardrails",
+    "hooks",
+    "rules",
+    "safety"
+  ],
+  "icon": ".claude-plugin/icon.png",
+  "network": {
+    "hosts": []
+  }
+}

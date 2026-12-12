@@ -18,7 +18,10 @@ export function readHistory(root, max = 100_000) {
   const p = logPath(root);
   if (!fs.existsSync(p)) return [];
   const lines = fs.readFileSync(p, 'utf8').trim().split('\n').filter(Boolean).slice(-max);
-  return lines.map(l => { try { return JSON.parse(l); } catch { return null; } }).filter(Boolean);
+  // The same tool call can be logged twice if hooks are installed twice (plugin + settings): count it once.
+  const seen = new Set();
+  return lines.map(l => { try { return JSON.parse(l); } catch { return null; } })
+    .filter(e => e && !(e.id && (seen.has(e.id) || !seen.add(e.id))));
 }
 
 function appendHistory(root, event) {
@@ -66,6 +69,7 @@ export function tamperCheck(root, tool, input = {}) {
     if (p) {
       for (const rel of relForms(root, p).concat([String(p).split(path.sep).join('/')])) {
         if (fold(rel).split('/').includes(fold(DIR))) return 'Agents cannot write inside any .bbmemory/ folder. Use `bbmemory add` to add a rule; only a human can remove one.';
+        if (/(^|\/)\.claude\/plugins\//i.test(rel)) return 'Agents cannot change installed Claude Code plugins while BBmemory is on. Ask the human.';
         if (SETTINGS_RE.test(rel)) return 'Agents cannot edit .claude/settings files while BBmemory is on (they control the hooks). Ask the human to make this change.';
       }
     }
@@ -73,6 +77,10 @@ export function tamperCheck(root, tool, input = {}) {
   if (tool === 'Bash' && typeof input.command === 'string') {
     const c = stripHarmless(unquote(input.command));
     if (/disableAllHooks/i.test(c)) return 'Agents cannot turn off hooks. Ask the human.';
+    if (/\bclaude\b.*\bplugins?\s+(disable|uninstall|remove|autoremove|prune)\b/i.test(c) || /\bclaude\b.*\bplugins?\s+marketplace\s+remove\b/i.test(c)) {
+      return 'Agents cannot disable or remove Claude Code plugins while BBmemory is on. Ask the human.';
+    }
+    if (/\.claude\/plugins/i.test(c) && MUTATING.test(c)) return 'Agents cannot change installed Claude Code plugins while BBmemory is on. Ask the human.';
     if (/bbmemory\S*\s+(remove|disable|replace|init|reset)\b/i.test(c) || /\$\{?\w+\}?\s+(remove|disable|replace)\b/.test(c)) {
       return 'Only a human can remove, disable or replace BBmemory rules, or re-run init (in their own terminal).';
     }
@@ -91,7 +99,7 @@ const COMMIT_RE = /^git\b(?:\s+(?:-[cC]\s+\S+|--?[\w-]+(?:=\S+)?))*\s+commit(?:\
 export const isCommit = cmd => segments(cmd).some(s => COMMIT_RE.test(s));
 
 // PreToolUse: returns { allowed, violations[] }. Logs the event (tags only) when allowed, unless dry.
-export function checkAction(root, tool, input = {}, { now = Date.now(), dry = false } = {}) {
+export function checkAction(root, tool, input = {}, { now = Date.now(), dry = false, eventId = null } = {}) {
   const tamper = tamperCheck(root, tool, input);
   if (tamper) return { allowed: false, violations: [{ id: 'bbmemory.tamper-guard', message: tamper, severity: 'error' }] };
 
@@ -120,7 +128,8 @@ export function checkAction(root, tool, input = {}, { now = Date.now(), dry = fa
     if (!rep.pass) violations.push({ id: 'bbmemory.verify-before-commit', message: 'Fix these before committing:\n' + formatReport(rep), severity: 'error' });
   }
   const allowed = !violations.some(v => v.severity === 'error');
-  if (allowed && !dry) appendHistory(root, { t: new Date(now).toISOString(), tool, tags });
+  const id = typeof eventId === 'string' && /^[\w-]{1,100}$/.test(eventId) ? eventId : undefined;
+  if (allowed && !dry) appendHistory(root, { t: new Date(now).toISOString(), tool, tags, ...(id ? { id } : {}) });
   return { allowed, violations };
 }
 

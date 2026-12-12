@@ -1,0 +1,16 @@
+{
+  "name": "bbmemory",
+  "owner": {
+    "name": "Bardia Bastami",
+    "url": "https://bardiabastami.com"
+  },
+  "plugins": [
+    {
+      "name": "bbmemory",
+      "source": "./",
+      "description": "Every correction becomes a check your agent can't forget. Local-only, no network.",
+      "version": "0.1.0"
+    }
+  ],
+  "description": "BBmemory by Bardia Bastami: every correction becomes a check your agent can't forget."
+}
