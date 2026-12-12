@@ -1,6 +1,7 @@
 // Path safety: BBmemory only ever reads inside the project that owns a .bbmemory folder.
 import fs from 'node:fs';
 import path from 'node:path';
+import { CASE_INSENSITIVE_FS } from './safety.js';
 
 export const DIR = '.bbmemory';
 export const MAX_FILE_BYTES = 1_000_000;
@@ -36,7 +37,7 @@ export function isInside(root, p) {
 }
 
 // Minimal glob: ** = any folders, * = anything but '/', ? = one char. Matches project-relative paths.
-export function globToRegex(glob) {
+export function globToRegex(glob, flags = CASE_INSENSITIVE_FS ? 'i' : '') {
   let re = '';
   for (let i = 0; i < glob.length; i++) {
     const c = glob[i];
@@ -48,7 +49,7 @@ export function globToRegex(glob) {
     } else if (c === '?') re += '[^/]';
     else re += c.replace(/[.+^${}()|[\]\\]/g, '\\$&');
   }
-  return new RegExp('^' + re + '$');
+  return new RegExp('^' + re + '$', flags);
 }
 
 export function matchGlob(glob, relPath) {

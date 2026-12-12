@@ -20,8 +20,9 @@ test('verify finds banned text with file and line, and the Stop hook sends the a
 test('Stop hook gives up after 3 tries so an agent never loops forever', () => {
   const p = project();
   run(p, ['add', '--json', JSON.stringify({ id: 'need-readme', primitive: 'required_file', params: { path: 'README.md' }, message: 'Add a README.md.' })]);
-  const codes = [1, 2, 3, 4].map(() => hook(p, 'stop', {}).code);
+  const codes = [false, true, true, true].map(active => hook(p, 'stop', { stop_hook_active: active }).code);
   assert.deepEqual(codes, [2, 2, 2, 0]);
+  assert.equal(hook(p, 'stop', { stop_hook_active: false }).code, 2, 'a new turn starts counting again');
 });
 
 test('max_lines, required_text and valid_json', () => {

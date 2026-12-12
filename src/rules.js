@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { DIR } from './paths.js';
 import { PRIMITIVES } from './primitives.js';
+import { rxTest } from './safety.js';
 
 export const FORMAT = '0.1';
 export const MAX_PATTERN = 500;
@@ -30,7 +31,8 @@ export function safeRegex(pattern, flags = '') {
   if (pattern.length > MAX_PATTERN) throw new Error(`pattern longer than ${MAX_PATTERN} characters`);
   if (/\((?:[^()\\]|\\.)*[+*](?:[^()\\]|\\.)*\)[+*{]/.test(pattern)) throw new Error('pattern has a nested repeat like (a+)+ which can hang; simplify it');
   if (!/^[gimsuy]*$/.test(flags)) throw new Error('bad regex flags');
-  return new RegExp(pattern, flags.replace('g', ''));
+  rxTest(pattern, flags, ''); // compiles it inside the sandbox; throws on bad syntax or a hang
+  return true;
 }
 
 const ID_RE = /^[a-z0-9][a-z0-9._-]{1,63}$/;
@@ -52,6 +54,11 @@ export function normalizeRule(input) {
   for (const [name, spec] of Object.entries(prim.params)) {
     if (spec.regex && r.params[name] !== undefined) safeRegex(r.params[name], r.params.flags || '');
   }
+  if (r.primitive === 'limit_count') {
+    const w = Number(r.params.window_hours), m = Number(r.params.max);
+    if (!(w >= 1 && w <= 744)) throw new Error('window_hours must be between 1 and 744 (31 days)');
+    if (!(Number.isInteger(m) && m >= 1 && m <= 50000)) throw new Error('max must be a whole number from 1 to 50000');
+  }
   if (typeof r.message !== 'string' || !r.message.trim()) throw new Error('message is required: what the agent should do instead');
   r.severity = r.severity || 'error';
   if (!['error', 'warn'].includes(r.severity)) throw new Error('severity must be error or warn');
@@ -61,10 +68,13 @@ export function normalizeRule(input) {
   return r;
 }
 
-export function addRule(root, input) {
+// Agents may only ADD new rules. Changing an existing rule needs `replace` (humans only).
+export function addRule(root, input, { replace = false } = {}) {
   const book = loadBook(root);
   const rule = normalizeRule(input);
   const i = book.rules.findIndex(x => x.id === rule.id);
+  if (i >= 0 && !replace) throw new Error(`a rule "${rule.id}" already exists. Pick a new id; only a human can change an existing rule (bbmemory replace).`);
+  if (!replace) rule.enabled = true; // a new rule from an agent always starts switched on
   if (i >= 0) book.rules[i] = rule; else book.rules.push(rule);
   saveBook(root, book);
   return rule;

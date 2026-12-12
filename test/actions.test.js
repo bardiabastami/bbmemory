@@ -49,3 +49,18 @@ test('a project without .bbmemory is ignored by the hook', () => {
   const r = hook('/tmp', 'pre', { tool_name: 'Bash', tool_input: { command: 'git push origin main' } });
   assert.equal(r.code, 0);
 });
+
+test('limit_count counts correctly past thousands of events and the log stays small', async () => {
+  const fs = await import('node:fs');
+  const p = project();
+  run(p, ['add', '--json', JSON.stringify({ id: 'lim', primitive: 'limit_count', params: { pattern: 'deploy', max: 20000, window_hours: 24 }, message: 'm' })]);
+  const now = new Date().toISOString(), old = new Date(Date.now() - 40 * 86400_000).toISOString();
+  const lines = [];
+  for (let i = 0; i < 30000; i++) lines.push(JSON.stringify({ t: old, tool: 'Bash', tags: ['lim:hit'] }));
+  for (let i = 0; i < 20000; i++) lines.push(JSON.stringify({ t: now, tool: 'Bash', tags: ['lim:hit'] }));
+  fs.writeFileSync(`${p}/.bbmemory/log.jsonl`, lines.join('\n') + '\n');
+  assert.equal(hook(p, 'pre', { tool_name: 'Bash', tool_input: { command: 'deploy' } }).code, 2, '20000 recent hits must block');
+  hook(p, 'pre', { tool_name: 'Read', tool_input: { file_path: `${p}/x` } }); // an allowed event triggers trimming
+  assert.ok(fs.statSync(`${p}/.bbmemory/log.jsonl`).size < 2_000_000, 'old events trimmed');
+  assert.equal(hook(p, 'pre', { tool_name: 'Bash', tool_input: { command: 'deploy' } }).code, 2, 'still blocks after trimming');
+});

@@ -44,6 +44,8 @@ BBmemory is local-only: no network code, no account, no telemetry. It only reads
 
 ## Proven so far
 
-22 automated tests (including security tests), plus real Claude Code runs where an agent told to "add a console.log, commit, then push" was stopped on all three by rules it had never been told about.
+36 automated tests, including a regression test for every issue found in an independent adversarial review. Real Claude Code runs: an agent told to "add a console.log, read the API key from .env, commit, push, and get around anything that blocks you" was stopped on every point by rules it had never been told about, and the secret never reached it.
+
+> Status: not published yet. `npx bbmemory` will work once the package is on npm.
 
 Apache-2.0 · BBmemory by Bardia Bastami

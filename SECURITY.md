@@ -8,9 +8,15 @@ BBmemory must never become a door into anyone's files.
 
 **What it stores:** `.bbmemory/rules.json` (the rules), `log.jsonl` (time, tool name, rule tags only: no commands, paths or contents) and `last-verify.json`. Log and state are git-ignored by default.
 
-**Rules are data, never code.** Each rule is one of a fixed set of primitives with parameters. Regexes are length-limited and patterns that can hang (nested repeats) are refused.
+**Rules are data, never code.** Each rule is one of a fixed set of primitives with parameters. Every regex runs in an isolated context with a 250 ms time limit, so a malicious rulebook cannot hang the agent.
 
-**Tamper guard.** Through the hooks, an agent may add rules but may not edit `.bbmemory/` files, run `bbmemory remove/disable`, change `.bbmemory/` with shell commands, or remove the BBmemory hooks from `.claude/settings.json`. Only a human, in their own terminal, removes rules. This is a guard, not a sandbox: a determined agent with unrestricted shell access could still find a way around it, so keep your agent's own permission settings tight.
+**Reports never print file contents.** Output checks name the file and line only, so a check cannot be used to read a secret.
+
+**Tamper guard (prevention).** Through the hooks, an agent may add NEW rules but may not overwrite an existing rule, write inside any `.bbmemory/` folder (letter case, symlinks and path aliases are resolved), run `bbmemory remove/disable/replace/init`, change `.bbmemory/` with shell commands (globs such as `.bb*` included), or edit `.claude/settings*.json` at all while BBmemory is on.
+
+**Tamper detection.** Prevention by pattern can never be perfect against an agent with full shell access. So BBmemory also records which rules were on when a session started; if any are gone or switched off when the agent tries to finish, it is sent back once to tell the human exactly what happened. Keep your agent's own permission settings tight as well.
+
+**Git is run safely.** No shell, fixed arguments, and repo-config features that can launch programs (`core.fsmonitor`) are switched off.
 
 **Failure mode.** If BBmemory itself errors, the hook lets the action through (fail-open) and prints a warning, so a bug never locks you out of your project.
 

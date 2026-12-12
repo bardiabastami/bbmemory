@@ -24,7 +24,7 @@ test('agents cannot unhook BBmemory from Claude Code settings', () => {
   const settings = `${p}/.claude/settings.json`;
   assert.match(fs.readFileSync(settings, 'utf8'), /bbmemory/);
   assert.equal(hook(p, 'pre', { tool_name: 'Write', tool_input: { file_path: settings, content: '{"hooks":{}}' } }).code, 2);
-  assert.equal(hook(p, 'pre', { tool_name: 'Write', tool_input: { file_path: settings, content: fs.readFileSync(settings, 'utf8') + ' ' } }).code, 0, 'edits that keep the hooks are fine');
+  assert.equal(hook(p, 'pre', { tool_name: 'Write', tool_input: { file_path: settings, content: fs.readFileSync(settings, 'utf8') + ' ' } }).code, 2, 'settings are human-only while BBmemory is on');
 });
 
 test('verify never reads outside the project, even through a symlink', () => {
