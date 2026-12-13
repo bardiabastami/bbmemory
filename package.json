@@ -3,14 +3,56 @@
   "version": "0.1.0",
   "description": "Every correction becomes a check your AI agent can't forget. Local-only, no network, no dependencies.",
   "type": "module",
-  "bin": { "bbmemory": "bin/bbmemory.js" },
-  "files": ["bin", "src", "skills", "hooks", ".claude-plugin", "README.md", "SECURITY.md", "LICENSE"],
-  "scripts": { "test": "node --test test/*.test.js" },
-  "engines": { "node": ">=18" },
-  "keywords": ["ai-agents", "claude-code", "claude-code-plugin", "hooks", "agent-memory", "guardrails", "agents-md", "coding-agents"],
+  "bin": {
+    "bbmemory": "bin/bbmemory.js"
+  },
+  "files": [
+    ".claude-plugin",
+    "LICENSE",
+    "README.md",
+    "SECURITY.md",
+    "bin",
+    "hooks",
+    "llms.txt",
+    "skills",
+    "src"
+  ],
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "keywords": [
+    "ai-agents",
+    "claude-code",
+    "claude-code-plugin",
+    "claude",
+    "codex",
+    "cursor",
+    "agents-md",
+    "coding-agents",
+    "hooks",
+    "guardrails",
+    "agent-memory",
+    "ai-safety",
+    "lessons",
+    "rules",
+    "pre-commit",
+    "llm"
+  ],
   "author": "Bardia Bastami (https://bardiabastami.com)",
   "homepage": "https://github.com/bardiabastami/bbmemory#readme",
-  "repository": { "type": "git", "url": "git+https://github.com/bardiabastami/bbmemory.git" },
-  "bugs": { "url": "https://github.com/bardiabastami/bbmemory/issues" },
-  "license": "Apache-2.0"
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/bardiabastami/bbmemory.git"
+  },
+  "bugs": {
+    "url": "https://github.com/bardiabastami/bbmemory/issues"
+  },
+  "license": "Apache-2.0",
+  "funding": {
+    "type": "individual",
+    "url": "https://bardiabastami.com"
+  }
 }

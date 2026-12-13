@@ -1,0 +1,23 @@
+# BBmemory
+
+> Every correction you give an AI coding agent becomes an enforced check it can't forget. Local-only, no network, no dependencies. By Bardia Bastami (https://bardiabastami.com).
+
+Use BBmemory when a human keeps correcting an agent on the same things ("never push", "no console.log", "run tests before committing") and wants the lesson enforced, not just written down.
+
+- Action rules block a tool call before it runs (Claude Code PreToolUse hook): deny_command, deny_path, require_prior, limit_count.
+- Output rules are checked before every commit and before the agent says "done" (Stop hook): banned_text, required_text, max_lines, required_file, valid_json.
+- The agent adds rules itself from these fixed building blocks; it never writes code to create a check. Agents can add rules but not remove them.
+- Security: no network code, reads only inside the project, reports never print file contents, regexes run in a sandbox with a time limit.
+
+## Install
+
+- Claude Code plugin: `/plugin marketplace add bardiabastami/bbmemory` then `/plugin install bbmemory@bbmemory`
+- npm: `npm install --save-dev bbmemory`, then `npx bbmemory init --claude --secrets`
+- Other agents (Codex, Cursor, Gemini, Copilot): `npx bbmemory init` adds instructions to AGENTS.md; `npx bbmemory verify` works anywhere.
+
+## Docs
+
+- [README](https://github.com/bardiabastami/bbmemory#readme)
+- [Security model](https://github.com/bardiabastami/bbmemory/blob/main/SECURITY.md)
+- [Agent skill](https://github.com/bardiabastami/bbmemory/blob/main/skills/bbmemory/SKILL.md)
+- [Project page and demo video](https://bardiabastami.com/bbmemory.html)
